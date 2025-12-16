@@ -48,6 +48,7 @@ namespace {
 
 struct DBVal {
     uint256 muhash{uint256::ZERO};
+    arith_uint256 cumulative_coin_age{0};
     uint64_t transaction_output_count{0};
     uint64_t bogo_size{0};
     CAmount total_amount{0};
@@ -234,6 +235,7 @@ bool CoinStatsIndex::CustomAppend(const interfaces::BlockInfo& block)
     std::pair<uint256, DBVal> value;
     value.first = block.hash;
     value.second.transaction_output_count = m_transaction_output_count;
+    value.second.cumulative_coin_age = m_cumulative_coin_age;
     value.second.bogo_size = m_bogo_size;
     value.second.total_amount = m_total_amount;
     value.second.total_subsidy = m_total_subsidy;
@@ -331,6 +333,7 @@ std::optional<CCoinsStats> CoinStatsIndex::LookUpStats(const CBlockIndex& block_
 
     stats.hashSerialized = entry.muhash;
     stats.nTransactionOutputs = entry.transaction_output_count;
+    stats.cumulative_coin_age = entry.cumulative_coin_age;
     stats.nBogoSize = entry.bogo_size;
     stats.total_amount = entry.total_amount;
     stats.total_subsidy = entry.total_subsidy;

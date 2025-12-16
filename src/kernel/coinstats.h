@@ -69,6 +69,9 @@ struct CCoinsStats {
     //! Total cumulative amount of coinbase outputs up to and including this block
     arith_uint256 total_coinbase_amount{0};
 
+    //! Total cumulative coin age (sum of value * number of blocks since output creation) up to and including this block
+    arith_uint256 cumulative_coin_age{0};
+
     CCoinsStats() = default;
     CCoinsStats(int block_height, const uint256& block_hash);
 };
