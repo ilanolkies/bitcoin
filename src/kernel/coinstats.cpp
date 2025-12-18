@@ -107,6 +107,7 @@ static void ApplyStats(CCoinsStats& stats, const std::map<uint32_t, Coin>& outpu
         if (stats.total_amount.has_value()) {
             stats.total_amount = CheckedAdd(*stats.total_amount, it->second.out.nValue);
         }
+        stats.cumulative_coin_age += it->second.out.nValue * arith_uint256(stats.nHeight - it->second.nHeight + 1);
         stats.nBogoSize += GetBogoSize(it->second.out.scriptPubKey);
     }
 }

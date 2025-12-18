@@ -63,10 +63,11 @@ struct DBVal {
 
     SERIALIZE_METHODS(DBVal, obj)
     {
-        uint256 prevout_spent, new_outputs, coinbase;
+        uint256 prevout_spent, new_outputs, coinbase, coin_age;
         SER_WRITE(obj, prevout_spent = ArithToUint256(obj.total_prevout_spent_amount));
         SER_WRITE(obj, new_outputs = ArithToUint256(obj.total_new_outputs_ex_coinbase_amount));
         SER_WRITE(obj, coinbase = ArithToUint256(obj.total_coinbase_amount));
+        SER_WRITE(obj, coin_age = ArithToUint256(obj.cumulative_coin_age));
 
         READWRITE(obj.muhash);
         READWRITE(obj.transaction_output_count);
@@ -76,6 +77,7 @@ struct DBVal {
         READWRITE(prevout_spent);
         READWRITE(new_outputs);
         READWRITE(coinbase);
+        READWRITE(coin_age);
         READWRITE(obj.total_unspendables_genesis_block);
         READWRITE(obj.total_unspendables_bip30);
         READWRITE(obj.total_unspendables_scripts);
@@ -84,6 +86,7 @@ struct DBVal {
         SER_READ(obj, obj.total_prevout_spent_amount = UintToArith256(prevout_spent));
         SER_READ(obj, obj.total_new_outputs_ex_coinbase_amount = UintToArith256(new_outputs));
         SER_READ(obj, obj.total_coinbase_amount = UintToArith256(coinbase));
+        SER_READ(obj, obj.cumulative_coin_age = UintToArith256(coin_age));
     }
 };
 
@@ -155,6 +158,8 @@ bool CoinStatsIndex::CustomAppend(const interfaces::BlockInfo& block)
     const CAmount block_subsidy{GetBlockSubsidy(block.height, Params().GetConsensus())};
     m_total_subsidy += block_subsidy;
 
+    m_cumulative_coin_age += m_total_amount;
+
     // Ignore genesis block
     if (block.height > 0) {
         uint256 expected_block_hash{*Assert(block.prev_hash)};
@@ -197,6 +202,7 @@ bool CoinStatsIndex::CustomAppend(const interfaces::BlockInfo& block)
 
                 ++m_transaction_output_count;
                 m_total_amount += coin.out.nValue;
+                m_cumulative_coin_age += arith_uint256(coin.out.nValue);
                 m_bogo_size += GetBogoSize(coin.out.scriptPubKey);
             }
 
@@ -215,6 +221,7 @@ bool CoinStatsIndex::CustomAppend(const interfaces::BlockInfo& block)
                     --m_transaction_output_count;
                     m_total_amount -= coin.out.nValue;
                     m_bogo_size -= GetBogoSize(coin.out.scriptPubKey);
+                    m_cumulative_coin_age -= arith_uint256(coin.out.nValue) * (block.height - coin.nHeight + 1);
                 }
             }
         }
@@ -477,6 +484,7 @@ bool CoinStatsIndex::RevertBlock(const interfaces::BlockInfo& block)
     // Apply the other values from the DB to the member variables
     m_transaction_output_count = read_out.second.transaction_output_count;
     m_total_amount = read_out.second.total_amount;
+    m_cumulative_coin_age = read_out.second.cumulative_coin_age;
     m_bogo_size = read_out.second.bogo_size;
     m_total_subsidy = read_out.second.total_subsidy;
     m_total_prevout_spent_amount = read_out.second.total_prevout_spent_amount;
