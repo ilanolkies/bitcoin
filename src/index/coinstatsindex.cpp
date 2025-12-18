@@ -385,6 +385,7 @@ bool CoinStatsIndex::CustomInit(const std::optional<interfaces::BlockRef>& block
         }
 
         m_transaction_output_count = entry.transaction_output_count;
+        m_cumulative_coin_age = entry.cumulative_coin_age;
         m_bogo_size = entry.bogo_size;
         m_total_amount = entry.total_amount;
         m_total_subsidy = entry.total_subsidy;

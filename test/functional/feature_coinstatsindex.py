@@ -281,8 +281,6 @@ class CoinStatsIndexTest(BitcoinTestFramework):
         self.restart_node(1, extra_args=["-coinstatsindex", "-reindex"])
         self.sync_index_node()
         res11 = index_node.gettxoutsetinfo('muhash')
-        # todo: fix reindex cumulative_coin_age inconsistency
-        del res10['cumulative_coin_age'], res11['cumulative_coin_age']
         assert_equal(res11, res10)
 
         self.log.info("Test that the index works with -reindex-chainstate")
@@ -290,8 +288,6 @@ class CoinStatsIndexTest(BitcoinTestFramework):
         self.restart_node(1, extra_args=["-coinstatsindex", "-reindex-chainstate"])
         self.sync_index_node()
         res12 = index_node.gettxoutsetinfo('muhash')
-        # todo: fix reindex cumulative_coin_age inconsistency
-        del res12['cumulative_coin_age']
         assert_equal(res12, res10)
 
         self.log.info("Test obtaining info for a non-existent block hash")
